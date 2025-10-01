@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timing Consistency Trainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-900 text-white p-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-3xl font-bold text-center mb-8">Timing Consistency Trainer</h1>
+        
+        <!-- Stopwatch Display -->
+        <div class="bg-gray-800 rounded-lg p-8 mb-6 text-center">
+            <div id="timer" class="text-6xl font-mono mb-4 text-blue-400">0.000s</div>
+            
+            <!-- Control Buttons -->
+            <div class="flex justify-center gap-4 mb-6">
+                <button id="startBtn" class="flex items-center gap-4 bg-green-600 hover:bg-green-700 px-12 py-6 rounded-lg font-semibold transition-colors text-2xl">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    Start
+                </button>
+                <button id="stopBtn" class="hidden flex items-center gap-4 bg-red-600 hover:bg-red-700 px-12 py-6 rounded-lg font-semibold transition-colors text-2xl">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    </svg>
+                    Stop
+                </button>
+                
+                <button id="resetBtn" class="flex items-center gap-1 bg-blue-700 hover:bg-blue-800 px-3 py-2 rounded-lg font-semibold transition-colors text-sm">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    Reset all
+                </button>
+            </div>
+            
+            <!-- Feedback Message -->
+            <div id="feedback" class="text-4xl font-bold hidden"></div>
+        </div>
+
+        <!-- Reference Information -->
+        <div id="referenceInfo" class="bg-gray-800 rounded-lg p-4 mb-6 hidden">
+            <h2 class="text-lg font-semibold mb-2">Reference Information</h2>
+            <div class="flex justify-center items-center gap-6 text-sm">
+                <div class="text-center">
+                    <div class="text-xs text-gray-400 mb-1">Too Fast</div>
+                    <div id="tooFastValue" class="font-mono text-orange-400">0.000s</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-400 mb-1">Reference</div>
+                    <div id="referenceValue" class="font-mono text-blue-400 font-semibold">0.000s</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-400 mb-1">Too Slow</div>
+                    <div id="tooSlowValue" class="font-mono text-red-400">0.000s</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attempts History -->
+        <div id="historyContainer" class="bg-gray-800 rounded-lg p-6 hidden">
+            <h2 class="text-xl font-semibold mb-3">Attempts History</h2>
+            <div id="attemptsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="bg-gray-800 rounded-lg p-6 mt-6">
+            <h2 class="text-lg font-semibold mb-2">How to Use</h2>
+            <ul class="text-sm text-gray-300 space-y-1">
+                <li>1. Click Start to begin timing</li>
+                <li>2. Click Stop when ready - your first time becomes the reference</li>
+                <li>3. Subsequent attempts will be compared to your reference time</li>
+                <li>4. Try to stay within ±10% of your reference time</li>
+                <li>5. Use Reset all to clear everything and start over</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let isRunning = false;
+        let currentTime = 0;
+        let referenceTime = null;
+        let attempts = [];
+        let intervalId = null;
+        let startTime = null;
+
+        const timerDisplay = document.getElementById('timer');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const feedback = document.getElementById('feedback');
+        const referenceInfo = document.getElementById('referenceInfo');
+        const referenceValue = document.getElementById('referenceValue');
+        const tooFastValue = document.getElementById('tooFastValue');
+        const tooSlowValue = document.getElementById('tooSlowValue');
+        const historyContainer = document.getElementById('historyContainer');
+        const attemptsList = document.getElementById('attemptsList');
+
+        function formatTime(ms, limitDecimals = false) {
+            if (limitDecimals) {
+                return (ms / 1000).toFixed(3) + 's';
+            } else {
+                const seconds = Math.floor(ms / 1000);
+                const milliseconds = ms % 1000;
+                return seconds + '.' + milliseconds.toString().padStart(3, '0') + 's';
+            }
+        }
+
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(currentTime);
+        }
+
+        function startTimer() {
+            isRunning = true;
+            feedback.classList.add('hidden');
+            startTime = Date.now();
+            
+            startBtn.classList.add('hidden');
+            stopBtn.classList.remove('hidden');
+            
+            intervalId = setInterval(() => {
+                currentTime = Date.now() - startTime;
+                updateDisplay();
+            }, 10);
+        }
+
+        function stopTimer() {
+            if (!isRunning) return;
+            
+            isRunning = false;
+            clearInterval(intervalId);
+            
+            const finalTime = Date.now() - startTime;
+            currentTime = finalTime;
+            updateDisplay();
+
+            stopBtn.classList.add('hidden');
+            startBtn.classList.remove('hidden');
+
+            if (referenceTime === null) {
+                // First measurement - set as reference
+                referenceTime = finalTime;
+                feedback.textContent = 'Reference time set! Next attempts will be compared to this.';
+                feedback.className = 'text-4xl font-bold text-blue-600';
+                feedback.classList.remove('hidden');
+                
+                attempts.push({ time: finalTime, feedback: 'Reference', type: 'reference' });
+                
+                // Show reference info
+                referenceInfo.classList.remove('hidden');
+                referenceValue.textContent = formatTime(referenceTime);
+                tooFastValue.textContent = formatTime(referenceTime * 0.9, true);
+                tooSlowValue.textContent = formatTime(referenceTime * 1.1, true);
+            } else {
+                // Compare to reference time
+                const lowerBound = referenceTime * 0.9;
+                const upperBound = referenceTime * 1.1;
+                
+                let feedbackMessage = '';
+                let feedbackType = '';
+                let feedbackColor = '';
+                
+                if (finalTime < lowerBound) {
+                    feedbackMessage = 'Too Fast!';
+                    feedbackType = 'fast';
+                    feedbackColor = 'text-orange-600';
+                } else if (finalTime > upperBound) {
+                    feedbackMessage = 'Too Slow!';
+                    feedbackType = 'slow';
+                    feedbackColor = 'text-red-600';
+                } else {
+                    feedbackMessage = 'Good!';
+                    feedbackType = 'good';
+                    feedbackColor = 'text-green-600';
+                }
+                
+                feedback.textContent = feedbackMessage;
+                feedback.className = 'text-4xl font-bold ' + feedbackColor;
+                feedback.classList.remove('hidden');
+                
+                attempts.push({ time: finalTime, feedback: feedbackMessage, type: feedbackType });
+            }
+            
+            updateHistory();
+        }
+
+        function updateHistory() {
+            if (attempts.length > 0) {
+                historyContainer.classList.remove('hidden');
+                attemptsList.innerHTML = '';
+                
+                attempts.forEach((attempt) => {
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center p-3 bg-gray-700 rounded';
+                    
+                    const timeSpan = document.createElement('span');
+                    timeSpan.className = 'font-mono';
+                    timeSpan.textContent = formatTime(attempt.time);
+                    
+                    const feedbackSpan = document.createElement('span');
+                    feedbackSpan.className = 'font-semibold ';
+                    if (attempt.type === 'fast') {
+                        feedbackSpan.className += 'text-orange-400';
+                    } else if (attempt.type === 'slow') {
+                        feedbackSpan.className += 'text-red-400';
+                    } else if (attempt.type === 'good') {
+                        feedbackSpan.className += 'text-green-400';
+                    } else {
+                        feedbackSpan.className += 'text-blue-400';
+                    }
+                    feedbackSpan.textContent = attempt.feedback;
+                    
+                    div.appendChild(timeSpan);
+                    div.appendChild(feedbackSpan);
+                    attemptsList.appendChild(div);
+                });
+            }
+        }
+
+        function reset() {
+            isRunning = false;
+            currentTime = 0;
+            referenceTime = null;
+            attempts = [];
+            clearInterval(intervalId);
+            
+            timerDisplay.textContent = '0.000s';
+            feedback.classList.add('hidden');
+            referenceInfo.classList.add('hidden');
+            historyContainer.classList.add('hidden');
+            stopBtn.classList.add('hidden');
+            startBtn.classList.remove('hidden');
+        }
+
+        startBtn.addEventListener('click', startTimer);
+        stopBtn.addEventListener('click', stopTimer);
+        resetBtn.addEventListener('click', reset);
+    </script>
+</body>
+</html>
