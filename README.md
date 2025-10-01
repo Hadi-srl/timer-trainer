@@ -1,5 +1,6 @@
 # timer-trainer
 A web-based stopwatch application designed to help users keep consistent timing through iterative practice and real-time feedback.
+Just use the timertrainer_browser.html file to run it easily in your browser.
 
 ## Features
 
